@@ -38,10 +38,10 @@ SAMPLE_FRAMES = [
     # expected: Count Only, 5 barks, 0 howls
     ("0105000c0c2d510a03000000000000ef0408330b000500000000",
      dict(mode="count_only", bark_count=5, howl_count=0, whine_count=0, battery=81)),
-    # expected: Manual level 2, sound 4, vibration 1, bark 5, whine 1
+    # expected: Manual level 2, sound 4, vibration 1, bark 6, whine 1
     ("0101020c0c2d4e1201010000010000ef06343200000600000001",
      dict(mode="manual", correction_level=2, sound_sensitivity=4,
-          vibration_sensitivity=1, whine_count=1)),
+          vibration_sensitivity=1, bark_count=6, whine_count=1)),
     # expected: mode="pager", sound 2, vibration 2, bark 7
     ("0102000c0c2d4c0a02000000000000ef07353300000700000001",
      dict(mode="pager", correction_level=0, sound_sensitivity=2,
@@ -72,7 +72,7 @@ def test_unknown_mode_keeps_its_number():
     assert parse_status(bytes(frame)).mode == "mode_4"
 
 
-def test_refuses_wrong_length_and_missing_marker():
+def test_refuses_wrong_length_and_a_zero_byte_15():
     with pytest.raises(FrameError):
         parse_status(b"\x00" * 25)
     bad = bytearray.fromhex("0102000c0c2d4c0a02000000000000ef07353300000700000001")
@@ -87,7 +87,7 @@ def test_sound_sensitivity_rejects_off_grid_values():
     assert protocol.sound_sensitivity_level(11) is None
 
 
-def test_byte_15_is_the_detection_bitmask_not_a_marker():
+def test_byte_15_is_the_detection_bitmask():
     frame = bytearray.fromhex("0102000c0c2d4c0a02000000000000ef07353300000700000001")
     assert parse_status(bytes(frame)).detection == {
         "detect_bark": True, "detect_howl": True, "detect_whine": True,

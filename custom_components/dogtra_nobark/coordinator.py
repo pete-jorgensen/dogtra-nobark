@@ -162,23 +162,28 @@ class CollarCoordinator(ActiveBluetoothDataUpdateCoordinator[CollarState]):
         started = time.monotonic()
         self._note_heard(service_info)
         diag = self.diagnostics
-        diag.connect_at = datetime.now(UTC)
-        diag.connect_rssi = service_info.rssi
-        diag.connect_source = self._scanner_name(service_info.source)
-        # Assumed failed until the frame is in hand, so a cancelled poll counts as one.
-        diag.connect_result, diag.connect_error = CONNECT_FAILED, "cancelled"
+        connect_at = datetime.now(UTC)
+        # Assumed failed until the frame is in hand, so a cancelled poll counts as one
+        # (CancelledError is not an Exception, so it keeps this label).
+        result, error = CONNECT_FAILED, "cancelled"
+        # The outcome is written to ``diag`` only when the attempt ENDS: a listener update can
+        # run during the read, and must not see the placeholder as a finished attempt.
         try:
             state = await self.device.async_read_status(service_info.device)
         except Exception as err:
-            diag.connect_error = str(err) or type(err).__name__
+            error = str(err) or type(err).__name__
             raise
         else:
-            diag.connect_result, diag.connect_error = CONNECT_OK, None
+            result, error = CONNECT_OK, None
             self._note_state(state)
             self.confirm_pending = False
             return state
         finally:
             ended = time.monotonic()
+            diag.connect_at = connect_at
+            diag.connect_rssi = service_info.rssi
+            diag.connect_source = self._scanner_name(service_info.source)
+            diag.connect_result, diag.connect_error = result, error
             self._polling = False
             if self.confirm_pending and diag.connect_result != CONNECT_OK:
                 self._schedule_confirm(CONFIRM_RETRY)

@@ -255,6 +255,35 @@ def test_a_read_records_how_it_went(coordinator):
     assert diag.heard_at is not None and diag.connect_seconds == 0.0
 
 
+def test_a_read_in_flight_is_not_published_as_a_failure(coordinator):
+    # Any listener update during the read (a replayed advertisement makes one) must still
+    # see the PREVIOUS attempt, not a "failed / cancelled" placeholder for this one.
+    _tick(coordinator, at=1000.0, heard_at=999.0, rssi=-64)
+    seen = []
+
+    async def slow(_ble_device):
+        diag = coordinator.diagnostics
+        seen.append((diag.connect_result, diag.connect_error))
+        return types.SimpleNamespace(mode_code=2, correction_level=0)
+
+    coordinator.device.async_read_status = slow
+    _tick(coordinator, at=1400.0, heard_at=1399.0, rssi=-70)
+    assert seen == [("ok", None)], "mid-read, the diagnostics still hold the last finished attempt"
+    assert (coordinator.diagnostics.connect_result, coordinator.diagnostics.connect_rssi) == ("ok", -70)
+
+
+def test_a_cancelled_read_is_recorded_as_cancelled(coordinator):
+    async def cancelled(_ble_device):
+        raise asyncio.CancelledError
+
+    coordinator.device.async_read_status = cancelled
+    with pytest.raises(asyncio.CancelledError):
+        _tick(coordinator, at=1000.0, heard_at=999.0, rssi=-64)
+    diag = coordinator.diagnostics
+    assert (diag.connect_result, diag.connect_error) == ("failed", "cancelled")
+    assert coordinator._polling is False
+
+
 def test_silence_after_a_failed_connect_is_flagged_and_clears_when_heard_again(coordinator):
     _fail_reads(coordinator)
     with pytest.raises(RuntimeError):

@@ -40,8 +40,8 @@ Nick behind a confirmation on any dashboard (`confirmation:` on the tap action).
 
 A setting shows its new value at once; the collar applies it when the connection closes, so
 the integration reads it back a few seconds later and shows what the collar actually holds.
-About half of Bluetooth connections to the collar fail at the first try; a press that did not
-reach the collar raises an error rather than looking as if it worked.
+A Bluetooth connection to the collar can fail at the first try; a press that did not reach the
+collar raises an error rather than looking as if it worked.
 
 ## Install
 

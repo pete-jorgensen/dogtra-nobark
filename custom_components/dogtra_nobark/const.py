@@ -28,8 +28,8 @@ COMMAND_SETTLE = 0.5
 
 #: The collar applies a settings write only once the link closes: a read on the same
 #: connection returns the OLD values (docs/frame-format.md, "Commands"). So after a settings command a fresh poll is forced CONFIRM_FIRST seconds after
-#: the disconnect -- the collar advertises again within ~3 s -- and, since about half of all
-#: connects fail, retried CONFIRM_RETRY seconds after each failed one, CONFIRM_TRIES in all.
+#: the disconnect -- the collar advertises again within ~3 s -- and, since a connect can
+#: fail, retried CONFIRM_RETRY seconds after each failed one, CONFIRM_TRIES in all.
 #: Retries count from the END of the failed poll, so a retry never lands inside a connect
 #: that is still hanging -- one that did would be skipped.
 CONFIRM_FIRST = 5.0
